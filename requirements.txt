@@ -1,0 +1,25 @@
+fastapi==0.103.2
+starlette==0.27.0
+uvicorn[standard]==0.30.6
+pydantic==1.10.15
+python-multipart==0.0.9
+
+# Datastore and config
+google-cloud-firestore==2.16.0
+firebase-admin==6.5.0
+python-dotenv==1.0.1
+
+# Future additions (commented until used):
+# pypdf for PDF text extraction
+pypdf==4.3.1
+# OpenAI LLM client
+openai==1.46.0
+httpx==0.27.2
+ # PDF rendering for image-only PDFs (no external poppler needed)
+pypdfium2==4.30.0
+Pillow==10.4.0
+gunicorn==21.2.0
+cachetools==5.5.0
+# Test dependencies
+pytest==8.3.2
+# slowapi==0.1.9

@@ -1,0 +1,15 @@
+__pycache__
+.pytest_cache
+.venv
+.git
+.gitignore
+*.log
+*.local
+node_modules
+public
+firebase-debug.log
+firebase-debug.*.log
+*.pdf
+test_data/
+genhealthapi-firebase-adminsdk-*.json
+.env

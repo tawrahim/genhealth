@@ -1,0 +1,150 @@
+{
+  "info": {
+    "name": "GenHealth API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "7f5d8f0d-5b0a-4f9b-9c2f-collection"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{auth_token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "auth_token", "value": "" },
+    { "key": "limit", "value": "10" },
+    { "key": "order_id", "value": "" },
+    { "key": "pdf_path", "value": "./sample.pdf" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Sign Up (email/password)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={{web_api_key}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"returnSecureToken\": true\n}"
+            }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "const js = pm.response.json();",
+            "pm.expect(js).to.have.property('localId');"
+          ] } } ]
+        },
+        {
+          "name": "Sign In (get ID token)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{web_api_key}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"returnSecureToken\": true\n}"
+            }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "const js = pm.response.json();",
+            "pm.expect(js).to.have.property('idToken');",
+            "pm.collectionVariables.set('auth_token', js.idToken);",
+            "console.log('Saved auth_token from Sign In');"
+          ] } } ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{base_url}}/health" }
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": "{{base_url}}/api/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_first_name\": \"Jane\",\n  \"patient_last_name\": \"Doe\",\n  \"patient_dob\": \"1990-05-12\",\n  \"description\": \"CBC panel\"\n}"
+            }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+            "var json = pm.response.json();",
+            "pm.expect(json).to.have.property('id');",
+            "pm.collectionVariables.set('order_id', json.id);"
+          ], "type": "text/javascript" } } ]
+        },
+        {
+          "name": "Get Order",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/orders/{{order_id}}" },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+          ], "type": "text/javascript" } } ]
+        },
+        {
+          "name": "List Orders",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/orders?limit={{limit}}" }
+        },
+        {
+          "name": "Update Order",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": "{{base_url}}/api/v1/orders/{{order_id}}",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"processing\",\n  \"description\": \"Updated via Postman\"\n}" }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "pm.expect(pm.response.json().status).to.eql('processing');"
+          ], "type": "text/javascript" } } ]
+        },
+        {
+          "name": "Delete Order",
+          "request": { "method": "DELETE", "url": "{{base_url}}/api/v1/orders/{{order_id}}" },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 204', function () { pm.response.to.have.status(204); });"
+          ], "type": "text/javascript" } } ]
+        }
+      ]
+    },
+    {
+      "name": "Extract",
+      "item": [
+        {
+          "name": "Extract Patient (heuristic)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/extract/patient",
+            "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "{{pdf_path}}" } ] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "var json = pm.response.json();",
+            "pm.expect(json).to.have.property('extracted');"
+          ], "type": "text/javascript" } } ]
+        },
+        {
+          "name": "Extract Patient (LLM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/extract/patient?strategy=llm",
+            "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "{{pdf_path}}" } ] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "var json = pm.response.json();",
+            "pm.expect(json.strategy).to.eql('llm');"
+          ], "type": "text/javascript" } } ]
+        }
+      ]
+    }
+  ]
+}
